@@ -163,6 +163,16 @@ app.use((req, res, next) => {
 
 app.get('/healthz', (_, res) => res.send('ok'));
 
+function esperarQRnoSocket(s, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout esperando qr')), ms);
+    s.ev.on('connection.update', (u) => {
+      if (u.qr) { clearTimeout(t); resolve(); }
+      if (u.connection === 'close') { clearTimeout(t); reject(new Error('fechou antes do qr')); }
+    });
+  });
+}
+
 app.get('/code', rateLimit, async (req, res) => {
   const number = String(req.query.number || '').replace(/\D/g, '');
   if (number.length < 10) return res.status(400).json({ error: 'numero invalido' });
@@ -170,17 +180,22 @@ app.get('/code', rateLimit, async (req, res) => {
 
   busy = true;
   try {
-    let code;
+    let code, ultimo;
     for (let i = 0; i < 3 && !code; i++) {
       const s = await novaConexao();
-      try { code = await s.requestPairingCode(number); }
-      catch (e) { console.log('[retry]', i, e.message); await delay(1500); }
+      try {
+        await esperarQRnoSocket(s, 15000);
+        code = await s.requestPairingCode(number);
+      } catch (e) {
+        ultimo = e;
+        console.log('[retry]', i, e.message);
+        await delay(1200);
+      }
     }
-    if (!code) return res.status(500).json({ error: 'falha ao gerar codigo' });
+    if (!code) return res.status(500).json({ error: 'falha ao gerar codigo', detalhe: ultimo?.message });
     res.json({ code });
   } catch (e) {
-    console.log('[erro] /code', e.message);
-    res.status(500).json({ error: 'erro interno' });
+    res.status(500).json({ error: 'erro interno', detalhe: e.message });
   } finally { busy = false; }
 });
 
