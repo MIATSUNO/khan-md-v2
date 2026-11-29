@@ -2,4 +2,3 @@ node_modules/
 auth/
 captured/
 .env
-*.log
