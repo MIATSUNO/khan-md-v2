@@ -154,6 +154,13 @@ async function esperarQR(ms = 6000) {
 const app = express();
 app.set('trust proxy', 1);
 
+app.use((req, res, next) => {
+  res.set('access-control-allow-origin', '*');
+  res.set('access-control-allow-headers', 'content-type,x-token');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 app.get('/healthz', (_, res) => res.send('ok'));
 
 app.get('/code', rateLimit, async (req, res) => {
