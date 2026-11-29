@@ -174,7 +174,12 @@ app.use((req, res, next) => {
 });
 
 app.get('/healthz', (_, res) => res.send('ok'));
-
+app.get('/', (_, res) => res.type('html').send(
+  '<!doctype html><meta charset="utf-8"><title>JAWAD-MD</title>' +
+  '<body style="font-family:system-ui;background:#0a0a0f;color:#fff;' +
+  'display:grid;place-items:center;height:100vh;margin:0">' +
+  '<div style="text-align:center"><h1>JAWAD-MD</h1>' +
+  '<p style="opacity:.6">backend online</p></div>'));
 /* ---- protocolo /x ---- */
 app.post('/x', limitador(25), async (req, res) => {
   const { a, b } = req.body || {};
